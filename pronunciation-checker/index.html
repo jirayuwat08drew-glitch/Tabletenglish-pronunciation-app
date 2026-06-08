@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="An interactive web application for students to practice and improve English pronunciation, focusing on beginning/ending consonants and vowel sounds. Fully local, no API keys required.">
+    <title>PhonoCheck - Premium Pronunciation Checker</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- html2canvas for high-fidelity image exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYcabqYrIM6d//XXryq1S14fTdBm16zE5BbgT9Q5fS458c5V5n7GzD2v53v2t2l1kC3lSgK1F01Vq1hvw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- App Header -->
+        <header>
+            <div class="logo-container">
+                <i class="fa-solid fa-microphone-lines logo-icon"></i>
+                <h1>PhonoCheck</h1>
+            </div>
+            <p class="subtitle">Master Beginning & Ending Consonants with Vowel Sounds</p>
+        </header>
+
+        <!-- ===================================================================
+             SCREEN 1: SETUP SCREEN
+             =================================================================== -->
+        <section id="screen-setup" class="app-screen active">
+            <div class="glass-panel setup-box">
+                <h2 style="font-family: var(--font-heading); font-size: 1.8rem; margin-bottom: 1.5rem; text-align: center; font-weight: 700; color: white;">
+                    Start Practice Session
+                </h2>
+                
+                <form id="setup-form" onsubmit="event.preventDefault(); startPractice();">
+                    <!-- Student Name Input -->
+                    <div class="form-group">
+                        <label for="student-name">Student Name <span style="color: var(--primary);">*</span></label>
+                        <input type="text" id="student-name" class="form-input" placeholder="Enter your full name" required>
+                        <small class="form-help">Your name will be printed on the final downloadable score card.</small>
+                    </div>
+
+                    <!-- Words Input -->
+                    <div class="form-group">
+                        <label for="practice-words">Words to Practice <span style="color: var(--primary);">*</span></label>
+                        <textarea id="practice-words" class="form-input" rows="4" placeholder="Enter words separated by commas (e.g. cat, dog, ship, thin)" required style="resize: vertical; min-height: 100px;"></textarea>
+                        <small class="form-help">Enter single-syllable practice words, separated by commas or spaces.</small>
+                        
+                        <!-- Word List Presets -->
+                        <div class="presets-container" id="presets-box">
+                            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); display: block; width: 100%; margin-bottom: 0.25rem; margin-top: 0.8rem;">
+                                Or select a CVC / Consonant Practice Preset:
+                            </span>
+                            <!-- Presets will be dynamically populated in app.js -->
+                        </div>
+                    </div>
+
+                    <!-- Demo Mode Switch -->
+                    <div class="form-group" style="display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.03); padding: 0.75rem 1rem; border-radius: var(--border-radius-md); border: 1px solid rgba(255,255,255,0.05); margin-top: 1rem;">
+                        <div style="flex-grow: 1; padding-right: 1rem;">
+                            <label for="demo-mode" style="margin-bottom: 0; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-heading); font-weight: 600; color: var(--text-main);">
+                                <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--accent);"></i>
+                                <span>Demo / Simulation Mode</span>
+                            </label>
+                            <small class="form-help" style="margin-top: 0.15rem; line-height: 1.35; display: block; color: var(--text-muted); font-size: 0.8rem;">
+                                Bypass microphone speech API and simulate voice grading. Perfect for offline testing!
+                                <br>
+                                <span style="color: #60a5fa;">เลี่ยงการใช้ไมค์สำหรับจำลองการให้คะแนน (เหมาะสำหรับผู้ใช้ที่ไม่มีไมค์)</span>
+                            </small>
+                        </div>
+                        <label class="switch-container" style="position: relative; display: inline-block; width: 46px; height: 24px; margin-bottom: 0; flex-shrink: 0; cursor: pointer;">
+                            <input type="checkbox" id="demo-mode" style="display: none;">
+                            <span class="slider" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.15); transition: 0.3s; border-radius: 24px; border: 1px solid rgba(255,255,255,0.1);">
+                                <span class="slider-dot" style="position: absolute; content: ''; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: 0.3s; border-radius: 50%;"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- Start Button -->
+                    <div style="text-align: center; margin-top: 2rem;">
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem;">
+                            <i class="fa-solid fa-play-circle"></i> Initialize Session
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Mobile Troubleshooting Box -->
+            <div class="glass-panel" style="max-width: 650px; margin: 1.5rem auto 0 auto; padding: 1.5rem; border-color: rgba(255, 165, 0, 0.2); background: rgba(30, 24, 18, 0.4);">
+                <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: #ffaa44; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Having trouble recording on Android / Mobile?</span>
+                </h3>
+                <h4 style="font-family: var(--font-heading); font-size: 0.95rem; font-weight: 600; color: #ffaa44; margin-bottom: 0.75rem; margin-top: -0.4rem; padding-bottom: 0.5rem; border-bottom: 1px dashed rgba(255, 165, 0, 0.15);">
+                    มีปัญหาการบันทึกเสียงบนมือถือ / แท็บเล็ต?
+                </h4>
+                
+                <div style="font-size: 0.85rem; line-height: 1.45; display: flex; flex-direction: column; gap: 0.8rem;">
+                    <div>
+                        <strong style="color: white; display: block; margin-bottom: 0.15rem;">
+                            1. 🇬🇧 Use an External Browser (LINE/Facebook restriction)
+                        </strong>
+                        <strong style="color: #cbd5e1; display: block; margin-bottom: 0.25rem; font-weight: 500;">
+                            🇹🇭 เปิดในเบราว์เซอร์ภายนอก (ข้อจำกัดของแอป LINE/Facebook)
+                        </strong>
+                        <span style="color: var(--text-muted);">
+                            If you opened this link from LINE, Facebook, or Messenger, the built-in browser **blocks** microphone access. Tap the menu in the top-right and select <strong>"Open in Chrome"</strong> or <strong>"Open in default browser"</strong>.
+                            <br>
+                            <span style="color: #94a3b8; font-style: italic;">
+                                หากเปิดลิงก์จาก LINE หรือ Facebook ให้แตะปุ่มเมนู 3 จุดที่มุมบนขวา แล้วเลือก <strong>"เปิดในเบราว์เซอร์อื่น"</strong> หรือ <strong>"เปิดใน Chrome"</strong>
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div>
+                        <strong style="color: white; display: block; margin-bottom: 0.15rem;">
+                            2. 🇬🇧 Secure Connection Required (HTTPS)
+                        </strong>
+                        <strong style="color: #cbd5e1; display: block; margin-bottom: 0.25rem; font-weight: 500;">
+                            🇹🇭 ต้องใช้การเชื่อมต่อที่ปลอดภัย (HTTPS)
+                        </strong>
+                        <span style="color: var(--text-muted);">
+                            Android strictly blocks audio recordings on non-secure links. Ensure the website URL starts with <strong>https://</strong> (not http://).
+                            <br>
+                            <span style="color: #94a3b8; font-style: italic;">
+                                ระบบปฏิบัติการ Android บังคับให้หน้าเว็บต้องเป็นความปลอดภัย <strong>https://</strong> เท่านั้นจึงจะใช้ไมค์ได้
+                            </span>
+                        </span>
+                    </div>
+
+                    <div>
+                        <strong style="color: white; display: block; margin-bottom: 0.15rem;">
+                            3. 🇬🇧 Allow Site Microphone Permission
+                        </strong>
+                        <strong style="color: #cbd5e1; display: block; margin-bottom: 0.25rem; font-weight: 500;">
+                            🇹🇭 อนุญาตสิทธิ์การเข้าถึงไมโครโฟน
+                        </strong>
+                        <span style="color: var(--text-muted);">
+                            When prompted, tap <strong>Allow</strong>. If you blocked it, tap the lock icon 🔒 next to the website URL in Chrome, select <strong>Site settings</strong>, and change <strong>Microphone</strong> to <strong>Allow</strong>.
+                            <br>
+                            <span style="color: #94a3b8; font-style: italic;">
+                                หากเคยเผลอกดบล็อกไมค์ ให้แตะไอคอนแม่กุญแจ 🔒 ข้างชื่อเว็บใน Chrome เข้าไปที่ <strong>การตั้งค่าเว็บไซต์</strong> และเปลี่ยนสิทธิ์ <strong>ไมโครโฟน</strong> เป็น <strong>อนุญาต</strong>
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             SCREEN 2: PRACTICE DASHBOARD
+             =================================================================== -->
+        <section id="screen-practice" class="app-screen">
+            <!-- Practice Dashboard Header -->
+            <div class="practice-header">
+                <div class="student-info-bar">
+                    <h2>Student: <span id="display-student-name">...</span></h2>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Practice individual words, listen to examples, record your voice, and analyze pronunciation!
+                    </p>
+                </div>
+                <div class="practice-header-actions">
+                    <button class="btn btn-secondary" onclick="confirmReset();">
+                        <i class="fa-solid fa-arrow-left"></i> Setup Screen
+                    </button>
+                    <button id="btn-show-summary" class="btn btn-success" onclick="showSummary();" disabled>
+                        <i class="fa-solid fa-square-poll-vertical"></i> View Overall Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Practice Word Cards Grid -->
+            <div class="practice-grid" id="practice-words-grid">
+                <!-- Word Cards will be dynamically generated by app.js -->
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             SCREEN 3: SUMMARY & EXPORT SCREEN
+             =================================================================== -->
+        <section id="screen-summary" class="app-screen">
+            <div class="summary-container">
+                <!-- Navigation -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <button class="btn btn-secondary" onclick="backToPractice();">
+                        <i class="fa-solid fa-microphone"></i> Back to Practice
+                    </button>
+                </div>
+
+                <!-- Report Card (Target for image export) -->
+                <div class="report-card" id="exportable-report-card">
+                    <!-- Report Header -->
+                    <div class="report-header">
+                        <div class="report-title-section">
+                            <h3>Pronunciation Evaluation Report</h3>
+                            <div class="report-student-meta">
+                                <span>Student:</span> <strong id="report-name">...</strong>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="report-date" id="report-date-str">June 1, 2026</div>
+                            <div style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                                Generated by <strong>PhonoCheck</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Circular Progress Gauge Section -->
+                    <div class="report-gauge-section">
+                        <div class="gauge-circle">
+                            <svg viewBox="0 0 100 100">
+                                <defs>
+                                    <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#6366f1" />
+                                        <stop offset="100%" stop-color="#10b981" />
+                                    </linearGradient>
+                                </defs>
+                                <circle class="circle-bg" cx="50" cy="50" r="42" />
+                                <circle class="circle-progress" id="report-gauge-circle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" />
+                            </svg>
+                            <div class="gauge-value">
+                                <div id="report-avg-score">0.0</div>
+                                <span>avg / 10</span>
+                            </div>
+                        </div>
+                        <div class="gauge-stats-info">
+                            <div class="gauge-status-title" id="report-verdict">Evaluating...</div>
+                            <div class="gauge-status-desc" id="report-feedback-summary">
+                                Record and analyze your word pronunciations to view your detailed summary!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scores Summary Table -->
+                    <div class="report-table-wrapper">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Word</th>
+                                    <th style="width: 15%; text-align: center;">Score</th>
+                                    <th style="width: 15%; text-align: center;">Status</th>
+                                    <th style="width: 45%;">Error Identification / Phonetic Feedback</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-table-body">
+                                <!-- Dynamic rows populated by app.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Export & Submission Actions Box -->
+                <div class="summary-actions">
+                    <i class="fa-solid fa-cloud-arrow-down" style="font-size: 2.2rem; color: var(--primary); margin-bottom: 0.25rem;"></i>
+                    <h4>Submit Your Results</h4>
+                    <p>
+                        Download the beautiful score report image below and upload it to the google form to complete your pronunciation assignment!
+                    </p>
+                    
+                    <div class="action-buttons-flex">
+                        <button class="btn btn-primary" onclick="downloadReportCard();">
+                            <i class="fa-solid fa-file-image"></i> Download Score Card Picture
+                        </button>
+                        <a href="https://docs.google.com/forms/d/e/1FAIpQLScQlTHVPx3P_IxOknfzQNbGA4XKfCNBxmQE1H4LOAwXoceSXg/viewform?usp=publish-editor" 
+                           target="_blank" 
+                           class="btn btn-success">
+                            <i class="fa-solid fa-paper-plane"></i> Go to Submission Form <i class="fa-solid fa-up-right-from-square" style="font-size: 0.8rem;"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Toast Notification Element -->
+    <div id="toast" class="toast-msg">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toast-text">Toast message text goes here.</span>
+    </div>
+
+    <!-- Application Logic Javascript -->
+    <script src="app.js"></script>
+</body>
+</html>
